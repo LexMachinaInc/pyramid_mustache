@@ -27,7 +27,7 @@ requires = [
 
 setup(
     name='pyramid_mustache'
-    , version='0.5-lex2'
+    , version='0.5.post1'
     , description='pyramid_mustache'
     , long_description=README + '\n\n' +  CHANGES
     , classifiers=[
