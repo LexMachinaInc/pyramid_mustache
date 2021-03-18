@@ -8,12 +8,15 @@ from pyramid.i18n import TranslationStringFactory
 import re
 import os.path
 
-from pyramid.compat import (
-    is_nonstr_iter,
-)
 from pyramid.settings import (
     aslist,
 )
+
+
+def is_nonstr_iter(v):
+    if isinstance(v, str):
+        return False
+    return hasattr(v, '__iter__')
 
 
 class LexRenderer(Renderer):

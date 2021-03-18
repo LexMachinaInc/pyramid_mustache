@@ -27,7 +27,7 @@ requires = [
 
 setup(
     name='pyramid_mustache'
-    , version='0.5-lex'
+    , version='0.5-lex2'
     , description='pyramid_mustache'
     , long_description=README + '\n\n' +  CHANGES
     , classifiers=[
@@ -35,7 +35,7 @@ setup(
         "Framework :: Pylons",
         "Topic :: Internet :: WWW/HTTP",
         "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
-    ] 
+    ]
     , author='John Anderson'
     , author_email='sontek@gmail.com'
     , url='http://github.com/eventray/pyramid_mustache'
