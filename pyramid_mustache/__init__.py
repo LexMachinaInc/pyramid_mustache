@@ -1,13 +1,12 @@
-from builtins import str
-from pystache.context import ContextStack
-from pystache import Renderer
+import os.path
+import re
+from unittest import mock
+
+from chevron import render
+from chevron.renderer import _get_key, _get_partial
 from pyramid.path import AssetResolver
 from pyramid.i18n import get_localizer
 from pyramid.i18n import TranslationStringFactory
-
-import re
-import os.path
-
 from pyramid.settings import (
     aslist,
 )
@@ -16,56 +15,48 @@ from pyramid.settings import (
 def is_nonstr_iter(v):
     if isinstance(v, str):
         return False
-    return hasattr(v, '__iter__')
+    return hasattr(v, "__iter__")
 
 
-class LexRenderer(Renderer):
-    """Deal with ES results of the form '["5925074"]' which from python ends up
-       as %5Bu'5925074'%5D  """
+def pm_get_key(*args, **kwargs):
+    v = _get_key(*args, **kwargs)
+    if isinstance(v, list):
+        if len(v) == 1 and isinstance(v[0], str):
+            return "".join(v)
 
-    def str_coerce(self, val):
-        if isinstance(val, list):
-            if len(val) == 1:
-                return ''.join(val)
-            else:
-                raise ValueError(
-                    "Lists like %s should iterated and not rendered at once", val)
-        else:
-            return str(val)
+    return v
+
+
+def pm_get_partial(name, partials_dict, partials_path, partials_ext):
+    if isinstance(partials_path, list):
+        for a_partials_path in partials_path:
+            if partial := _get_partial(
+                name, partials_dict, a_partials_path, partials_ext
+            ):
+                return partial
+
+    return ""
 
 
 def includeme(config):
-    config.add_renderer('.mustache', MustacheRendererFactory)
+    config.add_renderer(".mustache", MustacheRendererFactory)
 
 
-_ = TranslationStringFactory('pyramid_mustache')
-
-
-class MustacheContextStack(ContextStack):
-    """ Context stack that makes renderering match with mustache.js """
-
-    def get_value(self, context, key):
-        value = super(MustacheContextStack, self)._get_value(context, key)
-
-        if value == None:
-            return ''
-        else:
-            return value
+_ = TranslationStringFactory("pyramid_mustache")
 
 
 class MustacheRendererFactory(object):
     def __init__(self, info):
         self.info = info
-        self.mustache_directories = self.info.settings.get(
-            'mustache.directories')
+        self.mustache_directories = self.info.settings.get("mustache.directories")
         if not is_nonstr_iter(self.mustache_directories):
             self.mustache_directories = aslist(
-                self.mustache_directories or '',
+                self.mustache_directories or "",
                 flatten=True,
             )
 
     def route_path(self, data):
-        split_data = data.split(' ')
+        split_data = data.split(" ")
         name = split_data[0]
 
         kwargs = {}
@@ -73,7 +64,7 @@ class MustacheRendererFactory(object):
         if len(split_data) > 1:
             arguments = split_data[1]
 
-            kv_pairs = [x.strip().split('=') for x in arguments.split(',')]
+            kv_pairs = [x.strip().split("=") for x in arguments.split(",")]
 
             for key, value in kv_pairs:
                 kwargs[key.strip()] = value.strip()
@@ -111,7 +102,7 @@ class MustacheRendererFactory(object):
         """
 
         data = []
-        for i in xrange(int(number.strip())):
+        for i in range(int(number.strip())):
             data.append(lorem)
 
         return "<br />".join(data)
@@ -123,49 +114,27 @@ class MustacheRendererFactory(object):
         template_stream = template_fh.read()
         template_fh.close()
 
-        mustache_directories = self.mustache_directories or [
-            os.path.dirname(full_path)]
-        partials = PartialsLoader(mustache_directories, ar)
+        mustache_directories = self.mustache_directories or [os.path.dirname(full_path)]
 
-        renderer = LexRenderer(partials=partials, string_encoding='utf8')
-
-        return renderer.render(template_stream, self.value, partials)
+        with mock.patch("chevron.renderer._get_key", new=pm_get_key), mock.patch(
+            "chevron.renderer._get_partial", new=pm_get_partial
+        ):
+            return render(
+                template_stream,
+                data=self.value,
+                partials_path=mustache_directories,
+                partials_ext="mustache",
+            )
 
     def __call__(self, value, system):
-        self.request = system['req']
+        self.request = system["req"]
         self.value = value
 
-        value['_'] = self.translate
-        value['lorem'] = self.lorem_ipsum
-        value['route_path'] = self.route_path
+        value["_"] = self.translate
+        value["lorem"] = self.lorem_ipsum
+        value["route_path"] = self.route_path
 
         return self.render_template(self.info.name)
-
-
-class PartialsLoader(object):
-    def __init__(self, partials_roots, asset_resolver):
-        self.partials_roots = partials_roots
-        self.partials = {}
-        self.asset_resolver = asset_resolver
-
-    def get(self, key):
-        if key not in self.partials:
-            self.partials[key] = None
-            partial_filename = key + '.mustache'
-            for partials_root in self.partials_roots:
-                partials_root = self.asset_resolver.resolve(
-                    partials_root).abspath()
-                for dirpath, dirnames, filenames in os.walk(partials_root):
-                    for filename in filenames:
-                        if filename == partial_filename:
-                            filename = os.path.join(dirpath,
-                                                    filename,
-                                                    )
-                            if os.path.isfile(filename):
-                                with open(filename, 'r') as f:
-                                    self.partials[key] = f.read()
-                                    return self.partials[key]
-        return self.partials[key]
 
 
 def extract_mustache(fileobj, keywords, comment_tags, options):
@@ -188,10 +157,10 @@ def extract_mustache(fileobj, keywords, comment_tags, options):
 
     final_matches = []
 
-    for line_no, line in enumerate(content.split('\n')):
+    for line_no, line in enumerate(content.split("\n")):
         matches = p.findall(line)
         for match in matches:
             final_matches.append((line_no, match))
 
     for line, text in final_matches:
-        yield (line, '_', text, '')
+        yield (line, "_", text, "")

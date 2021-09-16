@@ -22,12 +22,12 @@ CHANGES = open(os.path.join(here, 'CHANGES.txt')).read()
 
 requires = [
     'pyramid'
-    , 'pystache'
+    , 'chevron'
 ]
 
 setup(
     name='pyramid_mustache'
-    , version='0.5.post1'
+    , version='0.5.2'
     , description='pyramid_mustache'
     , long_description=README + '\n\n' +  CHANGES
     , classifiers=[
