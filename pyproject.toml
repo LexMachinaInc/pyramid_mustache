@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = 'pyramid_mustache'
+version = '0.5.2+post1'
+description = "pyramid_mustache"
+authors = [
+  { name = "John Anderson", email = "sontek@gmail.com" },
+]
+dependencies = [
+    'pyramid',
+    'chevron',
+]
+classifiers = [
+        "Programming Language :: Python",
+        "Framework :: Pylons",
+        "Topic :: Internet :: WWW/HTTP",
+        "Topic :: Internet :: WWW/HTTP :: WSGI :: Application",
+]
+
+[project.optional-dependencies]
+test = [
+    'pytest', 'mock', 'webest'
+]
+
+[project.entry-points."paste.app_factory"]
+main = 'pyramid_mustache:main'
