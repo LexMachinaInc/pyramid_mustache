@@ -150,7 +150,7 @@ def extract_mustache(fileobj, keywords, comment_tags, options):
              tuples
     :rtype: ``iterator``
     """
-    tag_re = "\{\{\#_\}\}(.+)\{\{\/_\}\}"
+    tag_re = r"\{\{\#_\}\}(.+)\{\{\/_\}\}"
     p = re.compile(tag_re, flags=re.DOTALL | re.MULTILINE)
 
     content = fileobj.read()
